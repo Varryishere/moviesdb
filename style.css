@@ -1,0 +1,56 @@
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0f172a; /* slate-900 */
+}
+
+::-webkit-scrollbar-thumb {
+    background: #334155; /* slate-700 */
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #e11d48; /* brand */
+}
+
+/* Base custom utilities */
+html {
+    scroll-behavior: smooth;
+    background-color: #0f172a; /* slate-900 fallback */
+}
+
+/* Micro-animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Glow effect helper for posters */
+.poster-glow::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(to bottom right, #f43f5e, #8b5cf6);
+    z-index: -1;
+    border-radius: 0.75rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.group:hover .poster-glow::before {
+    opacity: 1;
+    filter: blur(8px);
+}

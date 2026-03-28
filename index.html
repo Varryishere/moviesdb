@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVerse - Premium Movie & TV Database</title>
+    <meta name="description" content="Discover trending movies and TV shows in a beautifully designed database interface.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (v3 via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for Customizing -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Outfit', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                DEFAULT: '#E11D48', // rose-600
+                dark: '#BE123C', // rose-700
+                accent: '#F43F5E', // rose-500
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Auth Interceptor -->
+    <script src="auth.js"></script>
+    <!-- Phosphor Icons for UI Elements -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased overflow-x-hidden">
+    
+    <!-- Navbar (Glassmorphism) -->
+    <nav class="fixed w-full z-50 top-0 transition-all duration-300 backdrop-blur-md bg-slate-900/60 border-b border-white/10" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2 cursor-pointer group">
+                <i class="ph-fill ph-film-strip text-3xl text-brand group-hover:rotate-12 transition-transform"></i>
+                <h1 class="text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-brand to-orange-400">CineVerse</h1>
+            </div>
+            
+            <div class="hidden md:flex gap-8 items-center text-sm font-medium">
+                <a href="#" id="nav-home" class="hover:text-brand transition-colors text-white">Home</a>
+                <a href="#" id="nav-movies" class="hover:text-brand transition-colors text-slate-400">Movies</a>
+                <a href="#" id="nav-tv" class="hover:text-brand transition-colors text-slate-400">TV Shows</a>
+                <a href="#" id="nav-mylist" class="hover:text-brand transition-colors text-slate-400">My List</a>
+                <button id="nav-surprise" class="bg-brand/10 text-brand hover:bg-brand hover:text-white px-4 py-1.5 rounded-full transition-all flex items-center gap-2 border border-brand/20">
+                    <i class="ph-fill ph-magic-wand"></i> Surprise Me
+                </button>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="relative hidden sm:block">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" placeholder="Search..." class="bg-slate-800/50 border border-slate-700 text-sm rounded-full pl-10 pr-4 py-2 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-all w-64 placeholder-slate-500">
+                </div>
+                <button class="md:hidden text-2xl text-slate-300 hover:text-white transition-colors"><i class="ph ph-list"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative h-[85vh] w-full flex items-end pb-24 group">
+        <!-- Hero Background -->
+        <div class="absolute inset-0 w-full h-full object-cover">
+            <img id="hero-img" src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=2025&auto=format&fit=crop" alt="Featured Movie" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000">
+            <!-- Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/40 to-transparent"></div>
+        </div>
+        
+        <div class="relative max-w-7xl mx-auto px-6 z-10 w-full animate-fade-in-up">
+            <div class="max-w-2xl space-y-6">
+                <!-- Badges -->
+                <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider">
+                    <span id="hero-badge" class="bg-brand text-white px-3 py-1 rounded-full shadow-lg shadow-brand/30 z-10">Trending #1</span>
+                    <span class="flex items-center gap-1 text-yellow-500 bg-slate-800/80 backdrop-blur-sm px-3 py-1 rounded-full"><i class="ph-fill ph-star"></i> <span id="hero-rating">8.9</span></span>
+                    <span id="hero-year" class="text-slate-300">Sci-Fi • Thriller</span>
+                </div>
+                <!-- Title & Desc -->
+                <h2 id="hero-title" class="text-5xl md:text-7xl font-extrabold leading-tight shadow-sm">Interstellar <br/><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">Odyssey</span></h2>
+                <p id="hero-desc" class="text-lg text-slate-300 line-clamp-3 md:line-clamp-none max-w-xl leading-relaxed">
+                    A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival. Experience the most thrilling space adventure of the century.
+                </p>
+                <!-- Actions -->
+                <div class="flex items-center gap-4 pt-4">
+                    <a id="hero-trailer-btn" href="https://www.youtube.com/results?search_query=Interstellar+Odyssey+official+trailer" target="_blank" rel="noopener noreferrer" class="bg-brand hover:bg-brand-dark hover:-translate-y-1 transition-all text-white font-bold py-3 px-8 rounded-full shadow-lg shadow-brand/30 flex items-center gap-2">
+                        <i class="ph-fill ph-play-circle text-xl"></i> Watch Trailer
+                    </a>
+                    <button id="hero-mylist-btn" class="bg-slate-800/80 hover:bg-slate-700 backdrop-blur-md border border-white/10 hover:-translate-y-1 transition-all text-white font-bold py-3 px-8 rounded-full flex items-center gap-2">
+                        <i class="ph ph-plus"></i> My List
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: Movie Grid -->
+    <main class="max-w-7xl mx-auto px-6 py-12 space-y-10">
+        
+        <!-- Content Controls (Genre & Country) -->
+        <!-- Content Controls (Genre & Country) -->
+        <section class="flex flex-col gap-4 mb-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
+                <!-- Genre Filters -->
+                <div class="flex gap-3 overflow-x-auto pb-2 w-full md:w-auto scrollbar-hide" id="genre-filters">
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-brand text-white transition-colors whitespace-nowrap" data-genre="all">Trending</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="28">Action</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="35">Comedy</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="27">Horror</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="878">Sci-Fi</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="18">Drama</button>
+                    <button class="genre-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-genre="10751">Family</button>
+                </div>
+                
+                <!-- Country & Sort Selectors -->
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="flex items-center gap-2 bg-slate-800/80 rounded-full px-4 py-2 border border-white/10 shadow-sm border-b-2 border-b-black/20">
+                        <i class="ph-fill ph-sort-ascending text-brand text-lg"></i>
+                        <select id="sort-select" class="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none focus:text-white cursor-pointer appearance-none pr-4">
+                            <option value="popularity.desc" class="bg-slate-800">Most Popular</option>
+                            <option value="vote_average.desc" class="bg-slate-800">Highest Rated</option>
+                            <option value="primary_release_date.desc" class="bg-slate-800">Newest</option>
+                            <option value="revenue.desc" class="bg-slate-800">Top Revenue</option>
+                        </select>
+                        <i class="ph-bold ph-caret-down text-xs text-slate-400 -ml-2 pointer-events-none"></i>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 bg-slate-800/80 rounded-full px-4 py-2 border border-white/10 shadow-sm border-b-2 border-b-black/20">
+                        <i class="ph-fill ph-globe-hemisphere-east text-brand text-lg"></i>
+                        <select id="country-select" class="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none focus:text-white cursor-pointer appearance-none pr-4">
+                            <option value="US" class="bg-slate-800 text-white">United States</option>
+                            <option value="IN" class="bg-slate-800 text-white">India</option>
+                            <option value="GB" class="bg-slate-800 text-white">United Kingdom</option>
+                            <option value="KR" class="bg-slate-800 text-white">South Korea</option>
+                            <option value="JP" class="bg-slate-800 text-white">Japan</option>
+                            <option value="FR" class="bg-slate-800 text-white">France</option>
+                            <option value="ES" class="bg-slate-800 text-white">Spain</option>
+                            <option value="CA" class="bg-slate-800 text-white">Canada</option>
+                            <option value="AU" class="bg-slate-800 text-white">Australia</option>
+                        </select>
+                        <i class="ph-bold ph-caret-down text-xs text-slate-400 -ml-2 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indian Cinema Regional Filters (Managed by JS to show/hide based on country) -->
+            <div id="regional-filters-container" class="hidden">
+                <div class="flex gap-3 overflow-x-auto pb-2 w-full scrollbar-hide" id="regional-filters">
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-brand text-white transition-colors whitespace-nowrap border border-white/5" data-lang="all">All India</button>
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-lang="hi">Bollywood (Hindi)</button>
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-lang="te">Tollywood (Telugu)</button>
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-lang="ta">Kollywood (Tamil)</button>
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-lang="ml">Mollywood (Malayalam)</button>
+                    <button class="region-pill px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors whitespace-nowrap border border-white/5" data-lang="kn">Sandalwood (Kannada)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trending Now Section -->
+        <section>
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h3 id="section-title" class="text-3xl font-bold flex items-center gap-3">
+                        <i id="section-icon" class="ph-fill ph-fire text-brand"></i> <span id="section-text">Trending Content</span>
+                    </h3>
+                    <p id="section-desc" class="text-slate-400 mt-1 text-sm">The most-watched titles for your region</p>
+                </div>
+                <button class="text-sm font-semibold text-brand hover:text-brand-accent transition-colors flex items-center gap-1 group hidden" id="view-all-btn">
+                    <span id="view-all-text">View All</span> <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+            
+            <!-- Grid Container injected by JS -->
+            <div id="trending-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 gap-y-10">
+                <!-- Posters will be generated here -->
+            </div>
+            
+            <!-- Loading Spinner for Infinite Scroll -->
+            <div id="loading-spinner" class="mt-12 mb-8 items-center justify-center flex hidden">
+                 <i class="ph ph-spinner-gap animate-spin text-4xl text-brand"></i>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-slate-950 pt-16 pb-8 mt-24">
+        <div class="max-w-7xl mx-auto px-6 text-center space-y-6">
+            <h2 class="text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-brand to-orange-400 inline-block">CineVerse</h2>
+            <p class="text-slate-500 max-w-md mx-auto text-sm">Your premium destination for discovering the best movies, TV shows, and entertainment across the universe.</p>
+            <div class="flex justify-center gap-6 text-2xl text-slate-500">
+                <a href="#" class="hover:text-brand transition-colors"><i class="ph-fill ph-twitter-logo"></i></a>
+                <a href="#" class="hover:text-brand transition-colors"><i class="ph-fill ph-instagram-logo"></i></a>
+                <a href="#" class="hover:text-brand transition-colors"><i class="ph-fill ph-github-logo"></i></a>
+            </div>
+            <p class="text-slate-600 text-xs mt-8">© 2026 CineVerse. Database Project.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

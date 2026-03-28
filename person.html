@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVerse - Actor Profile</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (v3 via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Outfit', 'sans-serif'] },
+            colors: { brand: { DEFAULT: '#E11D48', dark: '#BE123C', accent: '#F43F5E' } }
+          }
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Auth Interceptor -->
+    <script src="auth.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased">
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 top-0 transition-all duration-300 backdrop-blur-md bg-slate-900/60 border-b border-white/10" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="javascript:history.back()" class="flex items-center gap-2 cursor-pointer group">
+                <i class="ph-bold ph-arrow-left text-2xl group-hover:-translate-x-1 transition-transform"></i>
+                <span class="font-semibold text-slate-300">Back</span>
+            </a>
+            <div class="flex items-center gap-2">
+                <i class="ph-fill ph-film-strip text-2xl text-brand"></i>
+                <h1 class="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-brand to-orange-400">CineVerse</h1>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="person-container" class="min-h-screen">
+        <!-- Loading State -->
+        <div class="flex h-screen items-center justify-center">
+             <i class="ph ph-spinner-gap animate-spin text-6xl text-brand"></i>
+        </div>
+    </main>
+
+    <!-- Import script first so we can use its variables and helpers -->
+    <script src="script.js"></script>
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = urlParams.get('id');
+            const container = document.getElementById('person-container');
+
+            if (!id) {
+                container.innerHTML = '<div class="flex h-screen justify-center items-center text-2xl">Actor not found.</div>';
+                return;
+            }
+
+            try {
+                // Fetch Details
+                const options = {
+                    method: 'GET',
+                    headers: { accept: 'application/json', Authorization: `Bearer ${ACCESS_TOKEN}` }
+                };
+                const response = await fetch(`${BASE_URL}/person/${id}?append_to_response=combined_credits`, options);
+                if (!response.ok) throw new Error("Failed to fetch");
+                const data = await response.json();
+                
+                // Render Details
+                const name = data.name;
+                const bio = data.biography || "No biography available.";
+                const profile = data.profile_path ? `${IMG_BASE_URL}${data.profile_path}` : 'https://via.placeholder.com/300x450?text=No+Image';
+                const birthday = data.birthday ? new Date(data.birthday).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'Unknown';
+                const placeOfBirth = data.place_of_birth || 'Unknown';
+                const knownFor = data.known_for_department || 'Unknown';
+
+                // We're leaving the container placeholder intact and manually building internal HTML
+                let personHTML = `
+                    <!-- Hero Section -->
+                    <div class="pt-28 pb-12 max-w-7xl mx-auto px-6 w-full flex flex-col md:flex-row gap-8 items-start animate-fade-in-up">
+                        
+                        <!-- Profile Image -->
+                        <div class="w-48 md:w-64 flex-shrink-0 rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10 relative">
+                            <img src="${profile}" alt="${name}" class="w-full h-auto">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent opacity-60"></div>
+                        </div>
+
+                        <!-- Info -->
+                        <div class="space-y-4 flex-1">
+                            <h1 class="text-4xl md:text-5xl font-extrabold pb-2">${name}</h1>
+                            <div class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-300">
+                                <span><i class="ph-fill ph-cake text-brand mr-1"></i> ${birthday}</span>
+                                <span><i class="ph-fill ph-map-pin text-brand mr-1"></i> ${placeOfBirth}</span>
+                                <span class="px-3 py-1 border border-white/20 rounded-full text-xs">${knownFor}</span>
+                            </div>
+                            <div class="mt-6 p-6 bg-slate-800/50 rounded-2xl border border-white/5 shadow-inner">
+                                <h3 class="text-lg font-bold text-white mb-3">Biography</h3>
+                                <p class="text-sm text-slate-300 max-w-4xl leading-relaxed">
+                                    ${bio.replace(/\n\n/g, '<br/><br/>')}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Filmography Container -->
+                    <div class="max-w-7xl mx-auto px-6 py-12 border-t border-white/10">
+                        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="ph-fill ph-film-strip text-brand"></i> Known For</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 gap-y-10" id="filmography-grid">
+                            <!-- Injected below via renderMovies -->
+                        </div>
+                    </div>
+                `;
+                
+                container.innerHTML = personHTML;
+
+                // Render filmography using global renderMovies logic injected from script.js
+                // Sort credits by popularity and render top 18
+                let credits = [];
+                if(data.combined_credits && data.combined_credits.cast) {
+                    credits = data.combined_credits.cast.sort((a, b) => b.popularity - a.popularity).slice(0, 18);
+                }
+
+                const filmGrid = document.getElementById('filmography-grid');
+                if(credits.length > 0) {
+                    renderMovies(credits, filmGrid);
+                } else {
+                    filmGrid.innerHTML = `<div class="col-span-full py-10 text-slate-500">No credits found.</div>`;
+                }
+
+            } catch(e) {
+                console.error(e);
+                container.innerHTML = '<div class="flex h-screen justify-center items-center text-red-400">Failed to load profile.</div>';
+            }
+        });
+    </script>
+</body>
+</html>

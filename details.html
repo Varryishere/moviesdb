@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVerse - Details</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS (v3 via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Outfit', 'sans-serif'] },
+            colors: {
+              brand: { DEFAULT: '#E11D48', dark: '#BE123C', accent: '#F43F5E' }
+            }
+          }
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Auth Interceptor -->
+    <script src="auth.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased">
+    
+    <!-- Navbar (Simplified for details page) -->
+    <nav class="fixed w-full z-50 top-0 transition-all duration-300 backdrop-blur-md bg-slate-900/60 border-b border-white/10" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center gap-2 cursor-pointer group">
+                <i class="ph-bold ph-arrow-left text-2xl group-hover:-translate-x-1 transition-transform"></i>
+                <span class="font-semibold text-slate-300">Back</span>
+            </a>
+            <div class="flex items-center gap-2">
+                <i class="ph-fill ph-film-strip text-2xl text-brand"></i>
+                <h1 class="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-brand to-orange-400">CineVerse</h1>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content injected by JS -->
+    <main id="details-container" class="min-h-screen">
+        <!-- Loading State -->
+        <div class="flex h-screen items-center justify-center">
+             <i class="ph ph-spinner-gap animate-spin text-6xl text-brand"></i>
+        </div>
+    </main>
+
+    <!-- Details JS Logic -->
+    <script>
+        // Use the exact same API KEY from index.html
+        const ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI1YzhhNjEzNTM5NjQxYjYwMDE4MmVmOTlkNzFiNTY5OCIsIm5iZiI6MTc3NDY3NDMzOS4xODQsInN1YiI6IjY5Yzc2MWEzYmI3ZTRlNWExMWUzYmFjOSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.sQxKPa5af6uXL6wfSZGF0MLIkR9l-lA7BG-a-DjZkro";
+        const BASE_URL = "https://api.themoviedb.org/3";
+        const IMG_URL_W500 = "https://image.tmdb.org/t/p/w500";
+        const IMG_URL_ORIGINAL = "https://image.tmdb.org/t/p/original";
+        
+        document.addEventListener("DOMContentLoaded", async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = urlParams.get('id');
+            const type = urlParams.get('type') || 'movie';
+            
+            const container = document.getElementById('details-container');
+
+
+            if (!id) {
+                container.innerHTML = '<div class="flex h-screen justify-center items-center text-2xl">Item not found.</div>';
+                return;
+            }
+
+            try {
+                // Fetch Details
+                const options = {
+                    method: 'GET',
+                    headers: {
+                        accept: 'application/json',
+                        Authorization: `Bearer ${ACCESS_TOKEN}`
+                    }
+                };
+                const response = await fetch(`${BASE_URL}/${type}/${id}?append_to_response=credits,videos,watch/providers,similar`, options);
+                const data = await response.json();
+                
+                // Render Details
+                const title = data.title || data.name;
+                const releaseYear = (data.release_date || data.first_air_date || "").substring(0,4);
+                const runtime = data.runtime ? `${data.runtime} min` : (data.number_of_seasons ? `${data.number_of_seasons} Seasons` : '');
+                const rating = data.vote_average ? data.vote_average.toFixed(1) : '?';
+                const genres = data.genres.map(g => g.name).join(' • ');
+                const backdrop = `${IMG_URL_ORIGINAL}${data.backdrop_path}`;
+                const poster = `${IMG_URL_W500}${data.poster_path}`;
+
+                // Try to find an official YouTube trailer key
+                let trailerKey = "";
+                if(data.videos && data.videos.results && data.videos.results.length > 0) {
+                    let trailer = data.videos.results.find(v => v.type === "Trailer" && v.site === "YouTube");
+                    if(!trailer) trailer = data.videos.results.find(v => v.site === "YouTube");
+                    if(trailer) trailerKey = trailer.key;
+                }
+                
+                // Determine the YouTube URL
+                const youtubeUrl = trailerKey 
+                    ? `https://www.youtube.com/watch?v=${trailerKey}` 
+                    : `https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' official trailer')}`;
+
+                let providersHtml = "";
+                // Get country from auth
+                let userProfile = getUserProfile() || { country: 'IN' };
+                const currentCountry = userProfile.country || 'IN';
+                
+                if (data['watch/providers'] && data['watch/providers'].results && data['watch/providers'].results[currentCountry]) {
+                    const countryProviders = data['watch/providers'].results[currentCountry];
+                    // Gather flatrate or fall back to buy/rent
+                    const flatrate = countryProviders.flatrate || countryProviders.buy || countryProviders.rent || [];
+                    
+                    const uniqueProviders = [];
+                    const seen = new Set();
+                    for (let p of flatrate) {
+                        if (!seen.has(p.provider_id)) {
+                            seen.add(p.provider_id);
+                            uniqueProviders.push(p);
+                        }
+                    }
+                    
+                    if (uniqueProviders.length > 0) {
+                        providersHtml = `
+                        <div class="pt-6">
+                            <p class="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Available to Stream On (${currentCountry})</p>
+                            <div class="flex flex-wrap gap-4">
+                                ${uniqueProviders.slice(0, 5).map(p => `
+                                    <img src="${IMG_URL_W500}${p.logo_path}" alt="${p.provider_name}" class="w-12 h-12 rounded-xl shadow-lg border border-white/10" title="${p.provider_name}">
+                                `).join('')}
+                            </div>
+                        </div>`;
+                    }
+                }
+
+                let similarHtml = "";
+                if (data.similar && data.similar.results && data.similar.results.length > 0) {
+                    similarHtml = `
+                        <div class="mt-16">
+                            <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="ph-fill ph-google-play-logo text-brand"></i> Similar Titles</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                                ${data.similar.results.slice(0, 6).map(item => {
+                                    if(!item.poster_path) return "";
+                                    return `
+                                    <a href="details.html?id=${item.id}&type=${item.media_type || type}" class="block group relative animate-fade-in-up">
+                                        <div class="w-full aspect-[2/3] rounded-xl overflow-hidden shadow-lg shadow-black/50 border border-white/5 transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-105">
+                                            <img src="${IMG_URL_W500}${item.poster_path}" alt="${item.title || item.name}" class="w-full h-full object-cover">
+                                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                        </div>
+                                        <h4 class="font-bold text-sm mt-3 truncate group-hover:text-brand transition-colors">${item.title || item.name}</h4>
+                                        <p class="text-xs text-slate-400">${(item.release_date || item.first_air_date || "").substring(0,4)}</p>
+                                    </a>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let seasonsHtml = "";
+                if (type === 'tv' && data.seasons && data.seasons.length > 0) {
+                    seasonsHtml = `
+                        <div class="mt-12">
+                            <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="ph-fill ph-presentation-chart text-brand"></i> TV Seasons</h3>
+                            <div class="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                                ${data.seasons.map(season => {
+                                    if(season.season_number === 0) return ''; // usually specials
+                                    return `
+                                    <div class="bg-slate-800/50 rounded-xl overflow-hidden border border-white/5 flex-shrink-0 w-32 md:w-36 relative group shadow-lg">
+                                        <img src="${season.poster_path ? IMG_URL_W500+season.poster_path : 'https://via.placeholder.com/300x450?text=No+Poster'}" alt="${season.name}" class="w-full aspect-[2/3] object-cover group-hover:scale-110 transition-transform duration-700">
+                                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent pointer-events-none"></div>
+                                        <div class="absolute bottom-0 left-0 right-0 p-3 z-10">
+                                            <h4 class="font-bold text-sm truncate text-white leading-tight">${season.name}</h4>
+                                            <p class="text-xs text-brand font-semibold mt-1">${season.episode_count} Episodes</p>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <!-- Hero Section -->
+                    <div class="relative w-full h-[60vh] lg:h-[70vh] flex items-end">
+                        <div class="absolute inset-0">
+                            <img src="${backdrop}" alt="${title}" class="w-full h-full object-cover opacity-60">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/40 to-transparent"></div>
+                        </div>
+                        
+                        <div class="relative z-10 max-w-7xl mx-auto px-6 pb-12 w-full flex flex-col md:flex-row gap-8 items-end animate-fade-in-up">
+                            
+                            <!-- Poster -->
+                            <div class="hidden md:block w-64 flex-shrink-0 rounded-xl overflow-hidden shadow-2xl shadow-black/80 border border-white/10">
+                                <img src="${poster}" alt="${title} Poster" class="w-full h-auto">
+                            </div>
+
+                            <!-- Info -->
+                            <div class="space-y-4">
+                                <h1 class="text-5xl md:text-6xl font-extrabold pb-2">${title}</h1>
+                                <div class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-300">
+                                    <span class="flex items-center gap-1 text-yellow-500 bg-slate-800/80 backdrop-blur-sm px-3 py-1 rounded-full"><i class="ph-fill ph-star"></i> ${rating}</span>
+                                    <span>${releaseYear}</span>
+                                    ${runtime ? `<span>• ${runtime}</span>` : ''}
+                                    <span class="px-3 py-1 border border-white/20 rounded-full text-xs">${genres}</span>
+                                </div>
+                                <p class="text-lg text-slate-300 max-w-3xl leading-relaxed mt-4 drop-shadow-md">
+                                    ${data.overview}
+                                </p>
+                                
+                                <!-- Interaction Buttons -->
+                                <div class="pt-6 flex flex-wrap items-center gap-3">
+                                    <a href="${youtubeUrl}" target="_blank" rel="noopener noreferrer" onclick="window.open(this.href, '_blank'); return false;" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 transition-colors text-white font-semibold py-3 px-6 rounded-full shadow-lg shadow-red-600/20 hover:-translate-y-1">
+                                        <i class="ph-fill ph-youtube-logo text-xl"></i> Trailer
+                                    </a>
+                                    
+                                    <!-- Watch Tracker Component -->
+                                    <div id="tracker-component" class="flex flex-wrap items-center gap-3">
+                                        <!-- Buttons rendered by JS below -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Providers HTML -->
+                                ${providersHtml}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bottom Content Container -->
+                    <div class="max-w-7xl mx-auto px-6 py-12">
+                        
+                        <!-- Cast Section (First 6 actors) -->
+                        <div class="mt-12">
+                            <h3 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="ph-fill ph-users text-brand"></i> Top Cast</h3>
+                            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                                ${data.credits.cast.slice(0,6).map(actor => `
+                                    <a href="person.html?id=${actor.id}" class="bg-slate-800/50 rounded-xl overflow-hidden border border-white/5 group hover:border-brand/40 transition-colors shadow-lg">
+                                        <div class="w-full aspect-[2/3] relative overflow-hidden">
+                                            <img src="${actor.profile_path ? IMG_URL_W500+actor.profile_path : 'https://via.placeholder.com/300x450?text=No+Image'}" alt="${actor.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                        </div>
+                                        <div class="p-3">
+                                            <h4 class="font-bold text-sm truncate group-hover:text-brand transition-colors">${actor.name}</h4>
+                                            <p class="text-xs text-slate-400 truncate">${actor.character}</p>
+                                        </div>
+                                    </a>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- TV Seasons HTML -->
+                        ${seasonsHtml}
+
+                        <!-- Similar Movies HTML -->
+                        ${similarHtml}
+                    </div>
+                `;
+
+                setupTracker(id, title, poster, releaseYear, type, rating);
+
+            } catch(e) {
+                container.innerHTML = '<div class="flex h-screen justify-center items-center text-red-400">Failed to load details.</div>';
+            }
+        });
+        
+        // Watch Tracker Logic
+        function setupTracker(id, title, poster, year, media_type, vote_average) {
+            const trackerContainer = document.getElementById('tracker-component');
+            if(!trackerContainer) return;
+
+            const renderButtons = () => {
+                let userProf = getUserProfile();
+                let library = userProf ? userProf.library : [];
+
+                const itemIndex = library.findIndex(item => String(item.id) === String(id));
+                const item = itemIndex !== -1 ? library[itemIndex] : null;
+                
+                const status = item ? item.status : null; // 'want_to_watch', 'watched', null
+                const userRating = item ? (item.user_rating || 0) : 0;
+
+                // Build HTML
+                let html = `
+                    <button id="btn-want" class="inline-flex items-center gap-2 font-semibold py-3 px-6 rounded-full transition-all text-sm shadow-md border 
+                        ${status === 'want_to_watch' ? 'bg-blue-600/20 text-blue-400 border-blue-500/50' : 'bg-slate-800/80 hover:bg-slate-700 text-white border-white/10'}">
+                        <i class="${status === 'want_to_watch' ? 'ph-fill' : 'ph'} ph-bookmark text-lg"></i> Want to Watch
+                    </button>
+                    
+                    <button id="btn-watched" class="inline-flex items-center gap-2 font-semibold py-3 px-6 rounded-full transition-all text-sm shadow-md border 
+                        ${status === 'watched' ? 'bg-green-600/20 text-green-400 border-green-500/50' : 'bg-slate-800/80 hover:bg-slate-700 text-white border-white/10'}">
+                        <i class="${status === 'watched' ? 'ph-fill' : 'ph'} ph-check-circle text-lg"></i> Watched
+                    </button>
+                    
+                    <div class="flex items-center gap-1 bg-slate-800/80 rounded-full px-4 py-2 border border-white/10 shadow-md ${status === 'watched' ? 'opacity-100' : 'opacity-50 pointer-events-none'}">
+                `;
+                
+                // Stars
+                for(let i=1; i<=5; i++) {
+                    html += `<i class="${i <= userRating ? 'ph-fill text-yellow-500' : 'ph text-slate-500 hover:text-yellow-400'} ph-star cursor-pointer text-xl transition-colors star-btn" data-val="${i}"></i>`;
+                }
+                
+                html += `</div>`;
+                trackerContainer.innerHTML = html;
+
+                // Event Listeners Functionality
+                const updateLibrary = (newStatus, newRating) => {
+                    let prof = getUserProfile();
+                    let lib = prof ? prof.library : [];
+                    const idx = lib.findIndex(i => String(i.id) === String(id));
+                    
+                    if (newStatus === null) {
+                        if (idx !== -1) lib.splice(idx, 1);
+                    } else {
+                        const payload = {
+                            id: Number(id), title, image: poster, year, media_type, vote_average: parseFloat(vote_average),
+                            poster_path: poster.replace(IMG_URL_W500, ''), // storing relative path cleanly
+                            status: newStatus,
+                            user_rating: newRating || 0
+                        };
+                        if (idx !== -1) lib[idx] = payload;
+                        else lib.push(payload);
+                    }
+                    updateUserProfile({ library: lib });
+                    renderButtons(); // re-render state
+                };
+
+                document.getElementById('btn-want').onclick = () => updateLibrary(status === 'want_to_watch' ? null : 'want_to_watch', 0);
+                document.getElementById('btn-watched').onclick = () => updateLibrary(status === 'watched' ? null : 'watched', userRating);
+                
+                document.querySelectorAll('.star-btn').forEach(star => {
+                    star.onclick = (e) => {
+                        const val = parseInt(e.target.dataset.val);
+                        // If clicking the exact same rating, maybe clear it? Sure.
+                        updateLibrary('watched', val === userRating ? 0 : val);
+                    }
+                });
+            };
+
+            renderButtons();
+        }
+
+        // Handle Navbar Styling on scroll
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('bg-slate-950/90', 'shadow-lg');
+            } else {
+                navbar.classList.remove('bg-slate-950/90', 'shadow-lg');
+            }
+        });
+    </script>
+</body>
+</html>
